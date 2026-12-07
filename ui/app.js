@@ -1675,229 +1675,99 @@ function updateLive() {
 
 /* ---------- ASCII banner ---------- */
 
-/* Each song gets one scene (an orb, Saturn, a tunnel, the spectrum or a star warp), picked
-   from the song so the same song always looks the same. The scene breathes with the music
-   and beats send ripples through the characters. Each scene fills a grid of brightness
-   values from 0 to 1, which is then drawn with the characters below. */
+/* One flowing field of characters fills the whole banner behind the song name. It breathes
+   with the music, waves roll out from the right on the bass, beats send ripples through it,
+   and it fades darker where the title sits so the text stays easy to read. */
 const RAMP = ' .,:-=+*#%@';
-const COLS = 64;
-const ROWS = 19;
-const CELLS = COLS * ROWS;
-/* Characters are about twice as tall as wide, so x is squeezed to keep circles round. */
-const ASPECT = 0.5;
+const CHAR_W = 6.6;
+const LINE_H = 12;
+const ASPECT = 0.55;
 
-function cellX(x) {
-  return ((x - (COLS - 1) / 2) * ASPECT) / ((ROWS - 1) / 2);
-}
-function cellY(y) {
-  return (y - (ROWS - 1) / 2) / ((ROWS - 1) / 2);
-}
-
-/* Fades everything gently toward the edges, so the art has no visible outline. */
-function vignette(X, Y) {
-  const e = Math.hypot(X / (COLS * ASPECT / (ROWS - 1)), Y);
-  const k = Math.min(1, Math.max(0, (e - 0.45) / 0.6));
-  return 1 - k * k * (3 - 2 * k);
-}
-
-const SCENES = {
-  orb(out, t, lv) {
-    for (let y = 0; y < ROWS; y += 1) {
-      for (let x = 0; x < COLS; x += 1) {
-        const X = cellX(x) * 3.2;
-        const Y = cellY(y) * 3.2;
-        const d = Math.hypot(X, Y);
-        const v =
-          Math.sin(X * 1.6 + t * 0.5) +
-          Math.sin(Y * 1.7 - t * 0.4) +
-          Math.sin((X + Y) * 1.0 + t * 0.3) +
-          Math.sin(d * 2.4 - t * 1.2 - lv.bass * 1.8) +
-          lv.high * Math.sin(X * 4 + Y * 3 + t * 2) * 0.5;
-        out[y * COLS + x] = ((v + 4) / 8) * (0.8 + 0.7 * lv.level);
-      }
-    }
-  },
-
-  saturn(out, t, lv) {
-    const R = 0.66 * (1 + 0.07 * lv.bass);
-    const tilt = 0.3;
-    const lx = Math.cos(t * 0.15) * 0.75;
-    const ly = -0.5;
-    const lz = 0.45;
-    const ma = t * 0.3;
-    const mx = Math.cos(ma) * 1.7;
-    const my = Math.sin(ma) * 0.5;
-    const moonFront = Math.sin(ma) > 0;
-    for (let y = 0; y < ROWS; y += 1) {
-      for (let x = 0; x < COLS; x += 1) {
-        const X = cellX(x);
-        const Y = cellY(y);
-        const r2 = X * X + Y * Y;
-        const inPlanet = r2 < R * R;
-        // The ring lies flat and is seen from a little above, so it shows as a wide oval whose
-        // lower half passes in front of the planet and upper half behind it.
-        const rr = Math.hypot(X, Y / tilt);
-        const inRing = rr > 0.92 && rr < 1.62 && !(rr > 1.22 && rr < 1.28);
-        let v = 0;
-        if (inPlanet) {
-          const z = Math.sqrt(R * R - r2);
-          const light = Math.max(0, (X * lx + Y * ly + z * lz) / R);
-          const stripes = 0.1 * Math.sin((Y / R) * 8 + Math.sin(X * 2 + t * 0.5) * 0.8);
-          v = 0.1 + light * 0.8 + stripes + lv.mid * 0.12;
-        }
-        if (inRing && (!inPlanet || Y > 0)) {
-          const shade = 0.55 + 0.3 * Math.sin(rr * 16 - t * 0.6 - lv.bass) + 0.15 * Math.cos(Math.atan2(Y / tilt, X) * 2 - t * 0.4);
-          v = shade * (0.6 + 0.6 * lv.level);
-        }
-        if (Math.hypot((X - mx) * 0.9, Y - my) < 0.09 && (moonFront || Math.hypot(X, Y) > R)) v = 0.95;
-        out[y * COLS + x] = v;
-      }
-    }
-  },
-
-  tunnel(out, t, lv) {
-    const speed = t * 0.9 + lv.bass * 0.6;
-    for (let y = 0; y < ROWS; y += 1) {
-      for (let x = 0; x < COLS; x += 1) {
-        const X = cellX(x);
-        const Y = cellY(y);
-        const r = Math.hypot(X, Y) + 0.04;
-        const a = Math.atan2(Y, X);
-        // Rings rushing toward you, cut into tiles by the angle, twisting slowly.
-        const depth = 1.4 / r - speed;
-        const tiles = Math.sin(depth * 3) * Math.cos(a * 4 + t * 0.3 + depth * 0.4);
-        const v = (tiles * 0.5 + 0.5) * Math.min(1, r * 1.3);
-        out[y * COLS + x] = v * (0.75 + 0.6 * lv.level);
-      }
-    }
-  },
-
-  spectrum(out, t, lv) {
-    out.fill(0);
-    const e = V.energy;
-    for (let x = 0; x < COLS; x += 1) {
-      const k = Math.min(BANDS - 1, Math.floor((Math.abs(x - (COLS - 1) / 2) / (COLS / 2)) * BANDS));
-      const h = V.bands[k] * e * (ROWS / 2 - 0.5);
-      const peak = V.peaks[k] * e * (ROWS / 2 - 0.5);
-      for (let y = 0; y < ROWS; y += 1) {
-        const d = Math.abs(y - (ROWS - 1) / 2);
-        let v = 0;
-        if (d <= h) v = 0.45 + 0.55 * (d / Math.max(1, h));
-        else if (Math.abs(d - peak) < 0.5) v = 0.55;
-        out[y * COLS + x] = v * (0.75 + 0.25 * Math.sin(t * 0.8 + x * 0.15));
-      }
-    }
-  },
-
-  warp(out, t, lv, dt) {
-    out.fill(0);
-    if (!stars.length) for (let i = 0; i < 140; i += 1) stars.push(newStar(true));
-    const speed = (0.25 + lv.level * 0.8 + lv.beat * 0.8) * dt;
-    for (const s of stars) {
-      const z0 = s.z;
-      s.z -= speed;
-      if (s.z <= 0.05) Object.assign(s, newStar(false));
-      for (const [z, b] of [[s.z, 1], [Math.min(z0 + speed * 2, 2), 0.45]]) {
-        const px = Math.round((COLS - 1) / 2 + (s.x / z) * (ROWS / 2) / ASPECT * 0.5);
-        const py = Math.round((ROWS - 1) / 2 + (s.y / z) * (ROWS / 2) * 0.5);
-        if (px < 0 || px >= COLS || py < 0 || py >= ROWS) continue;
-        const i = py * COLS + px;
-        out[i] = Math.max(out[i], b * Math.min(1, 0.3 + (1.2 - z) * 0.9));
-      }
-    }
-  },
-};
-
-const stars = [];
-function newStar(anywhere) {
-  return { x: (Math.random() - 0.5) * 2, y: (Math.random() - 0.5) * 2, z: anywhere ? 0.1 + Math.random() * 1.9 : 2 };
-}
-
-const SCENE_ORDER = ['orb', 'saturn', 'tunnel', 'spectrum', 'warp'];
 const ART = {
-  scene: 'orb',
-  from: null,
-  blend: 1,
-  sinceSwitch: 0,
+  cols: 0,
+  rows: 0,
+  charW: 0,
   ripples: [],
   sinceRipple: 1,
-  song: null,
-  calm: { level: 0, bass: 0, mid: 0, high: 0, beat: 0 },
-  a: new Float32Array(CELLS),
-  b: new Float32Array(CELLS),
-  mix: new Float32Array(CELLS),
+  calm: { level: 0, bass: 0, mid: 0, high: 0 },
 };
 
-function switchScene(name) {
-  if (name === ART.scene) return;
-  ART.from = ART.scene;
-  ART.scene = name;
-  ART.blend = 0;
-  ART.sinceSwitch = 0;
+/* The grid follows the banner's size, measured in characters. */
+function fitArt(el) {
+  if (!ART.charW) {
+    // The monospace font differs between computers, so its width is measured once.
+    const probe = h('span', { style: { position: 'absolute', visibility: 'hidden' } }, 'M'.repeat(50));
+    el.append(probe);
+    ART.charW = probe.getBoundingClientRect().width / 50 || CHAR_W;
+    probe.remove();
+  }
+  const box = el.parentElement.getBoundingClientRect();
+  ART.cols = Math.max(20, Math.ceil(box.width / ART.charW));
+  ART.rows = Math.max(8, Math.ceil(box.height / LINE_H));
 }
 
-/* The same song always gets the same scene. */
-function sceneFor(key) {
-  return SCENE_ORDER[hue(key) % SCENE_ORDER.length];
+function smooth01(a, b, x) {
+  const k = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return k * k * (3 - 2 * k);
 }
 
-/* Advances the scene and ripples, then returns the text for the banner. */
-function asciiArt(t, dt, raw, playing) {
+function asciiArt(el, t, dt, raw, playing) {
+  fitArt(el);
+  const { cols, rows } = ART;
   ART.sinceRipple += dt;
   // Levels follow the music slowly, so the art breathes instead of twitching.
   for (const k of ['level', 'bass', 'mid', 'high']) {
     const rate = raw[k] > ART.calm[k] ? 6 : 1.5;
     ART.calm[k] += (raw[k] - ART.calm[k]) * (1 - Math.exp(-dt * rate));
   }
-  const lv = { ...ART.calm, beat: raw.beat };
-  const key = playing ? nowKey() : null;
-  if (key !== ART.song) {
-    ART.song = key;
-    switchScene(key ? sceneFor(key) : 'orb');
-  }
-  if (playing && raw.beat > 0.65 && ART.sinceRipple > 0.8) {
+  const lv = ART.calm;
+  if (playing && raw.beat > 0.6 && ART.sinceRipple > 0.7) {
     ART.sinceRipple = 0;
-    ART.ripples.push({ age: 0, x: (Math.random() - 0.5) * 0.6, y: (Math.random() - 0.5) * 0.3, power: 0.35 + raw.beat * 0.35 });
+    ART.ripples.push({ age: 0, x: 0.45 + Math.random() * 0.5, y: 0.2 + Math.random() * 0.6, power: 0.3 + raw.beat * 0.4 });
   }
-  ART.blend = Math.min(1, ART.blend + dt / 1.2);
-
-  SCENES[ART.scene](ART.a, t, lv, dt);
-  let field = ART.a;
-  if (ART.blend < 1 && ART.from) {
-    SCENES[ART.from](ART.b, t, lv, dt);
-    const k = ART.blend * ART.blend * (3 - 2 * ART.blend);
-    for (let i = 0; i < CELLS; i += 1) ART.mix[i] = ART.b[i] * (1 - k) + ART.a[i] * k;
-    field = ART.mix;
-  }
-
   for (const r of ART.ripples) r.age += dt;
-  ART.ripples = ART.ripples.filter((r) => r.age < 1.6);
+  ART.ripples = ART.ripples.filter((r) => r.age < 2.5);
 
+  // Positions in "row units" so circles stay round; the waves spread from the right side.
+  const scale = 1 / rows;
+  const cx = cols * 0.74 * ASPECT * scale;
+  const cy = 0.5;
   let text = '';
-  for (let y = 0; y < ROWS; y += 1) {
-    for (let x = 0; x < COLS; x += 1) {
-      const X = cellX(x);
-      const Y = cellY(y);
-      let sx = x;
-      let sy = y;
+  for (let y = 0; y < rows; y += 1) {
+    for (let x = 0; x < cols; x += 1) {
+      const X = x * ASPECT * scale;
+      const Y = y * scale;
+      const nx = x / cols;
       let add = 0;
-      // Each ripple is a ring that spreads out, bends the picture under it and lights it up.
+      let bx = 0;
+      let by = 0;
       for (const r of ART.ripples) {
-        const dx = X - r.x;
+        const dx = X - r.x * cols * ASPECT * scale;
         const dy = Y - r.y;
         const d = Math.hypot(dx, dy) + 1e-6;
-        const front = r.age * 1.5;
-        const wave = Math.exp(-((d - front) ** 2) / 0.02) * r.power * Math.exp(-r.age * 1.8);
-        add += wave * 0.9;
-        sx += ((dx / d) * wave * 2) / ASPECT;
-        sy += (dy / d) * wave;
+        const wave = Math.exp(-((d - r.age * 0.55) ** 2) / 0.004) * r.power * Math.exp(-r.age * 1.6);
+        add += wave;
+        bx += (dx / d) * wave * 0.08;
+        by += (dy / d) * wave * 0.08;
       }
-      const ix = Math.min(COLS - 1, Math.max(0, Math.round(sx)));
-      const iy = Math.min(ROWS - 1, Math.max(0, Math.round(sy)));
-      const v = Math.min(0.999, Math.max(0, (field[iy * COLS + ix] + add) * vignette(X, Y)));
-      text += RAMP[Math.floor(v * RAMP.length)];
+      const px = X + bx;
+      const py = Y + by;
+      const d = Math.hypot(px - cx, py - cy);
+      const v =
+        Math.sin(px * 5.5 + t * 0.35) +
+        Math.sin(py * 6.5 - t * 0.28) +
+        Math.sin((px + py) * 3.4 + t * 0.22) +
+        Math.sin(d * 11 - t * 1.1 - lv.bass * 2.2) * (0.8 + lv.bass) +
+        lv.high * 0.5 * Math.sin(px * 14 + py * 11 + t * 1.5);
+      const base = (v + 4.5) / 9;
+      // Brighter near the wave center, darker toward the title on the left.
+      const glow = 0.55 + 0.45 * Math.exp(-d * 1.6) * (1 + lv.level);
+      const shade = 0.28 + 0.72 * smooth01(0.18, 0.62, nx);
+      const edge = smooth01(0, 0.08, Y) * smooth01(0, 0.08, 1 - Y + scale);
+      const value = (base * glow * (0.7 + 0.6 * lv.level) + add) * shade * (0.6 + 0.4 * edge);
+      text += RAMP[Math.min(RAMP.length - 1, Math.max(0, Math.floor(value * RAMP.length)))];
     }
-    if (y < ROWS - 1) text += '\n';
+    if (y < rows - 1) text += '\n';
   }
   return text;
 }
@@ -1932,7 +1802,7 @@ function frame(now) {
     updateLive();
     const el = $('ascii');
     const e = V.energy;
-    if (el) el.textContent = asciiArt(phase, sinceArt, { level: V.level * e, bass: V.bass * e, mid: V.mid * e, high: V.high * e, beat: V.beat * e }, S.playing);
+    if (el) el.textContent = asciiArt(el, phase, sinceArt, { level: V.level * e, bass: V.bass * e, mid: V.mid * e, high: V.high * e, beat: V.beat * e }, S.playing);
     sinceArt = 0;
   }
   requestAnimationFrame(frame);

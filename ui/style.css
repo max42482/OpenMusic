@@ -108,7 +108,7 @@ button svg, .ic svg { display: block; flex: none; }
   background-image: radial-gradient(circle at 78% 50%, var(--hero-tint, transparent), transparent 55%);
 }
 .hero { position: relative; isolation: isolate; }
-.hero > :not(.backdrop) { position: relative; }
+.hero > :not(.backdrop):not(.ascii) { position: relative; z-index: 1; }
 .hero-text { min-width: 0; display: flex; flex-direction: column; gap: 12px; }
 .hero .label { font-size: 12px; font-weight: 600; letter-spacing: 0.1em; color: rgba(255, 255, 255, 0.62); }
 .hero h1 { margin: 0; max-width: 560px; font-size: 56px; line-height: 1.02; font-weight: 800; letter-spacing: -0.04em; overflow-wrap: anywhere; }
@@ -118,8 +118,10 @@ button svg, .ic svg { display: block; flex: none; }
 .btn-glass { height: 44px; min-width: 44px; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 12px; background: rgba(255, 255, 255, 0.12); color: #ffffff; font-weight: 600; }
 .btn-glass.wide { padding: 0 18px; }
 .btn-glass[aria-pressed="true"] { background: rgba(255, 255, 255, 0.28); }
-.ascii {
-  margin: 0; flex: none; white-space: pre;
+/* The ASCII art fills the whole banner behind the text. */
+.hero > .ascii {
+  position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none;
+  margin: 0; white-space: pre; letter-spacing: 0;
   font: 11px/12px "Cascadia Mono", "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
   color: var(--ascii-ink, rgba(255, 255, 255, 0.4));
   text-shadow: 0 0 12px var(--ascii-glow, transparent);
