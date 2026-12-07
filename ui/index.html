@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenMusic</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="window" id="app">
+  <canvas class="aura" id="aura" aria-hidden="true"></canvas>
+  <div class="main">
+    <nav class="rail" aria-label="Main">
+      <div class="logo" data-tauri-drag-region>
+        <svg role="img" aria-label="OpenMusic" width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="3"><rect x="2" y="2" width="24" height="24" rx="7"></rect><circle cx="14" cy="14" r="4"></circle></svg>
+      </div>
+      <button class="rail-btn" id="nav-home" aria-label="Home" title="Home" data-icon="house" data-size="24"></button>
+      <button class="rail-btn" id="nav-search" aria-label="Search" title="Search" data-icon="search" data-size="24"></button>
+      <button class="rail-btn" id="nav-library" aria-label="Library" title="Library" data-icon="bookmark" data-size="24"></button>
+      <button class="rail-btn" id="nav-add" aria-label="Add" title="Add" data-icon="plus" data-size="24"></button>
+      <span class="rail-divider" aria-hidden="true"></span>
+      <button class="tile liked-tile" id="nav-liked" aria-label="Liked songs" title="Liked songs" data-icon="heart" data-size="22"></button>
+      <div class="rail-lists" id="rail-lists"></div>
+    </nav>
+    <div class="content">
+      <header class="topbar" data-tauri-drag-region>
+        <div class="group start">
+          <button class="icon-btn" id="go-back" aria-label="Back" title="Back" data-icon="chevron-left" data-size="22"></button>
+          <button class="icon-btn" id="go-forward" aria-label="Forward" title="Forward" data-icon="chevron-right" data-size="22"></button>
+        </div>
+        <div class="group end">
+          <button class="icon-btn" id="win-min" aria-label="Minimize" title="Minimize" data-icon="minus" data-size="22"></button>
+          <button class="icon-btn" id="win-max" aria-label="Maximize" title="Maximize" data-icon="square" data-size="22"></button>
+          <button class="icon-btn" id="win-close" aria-label="Close" title="Close" data-icon="x" data-size="22"></button>
+        </div>
+      </header>
+      <main class="view" id="view"></main>
+    </div>
+  </div>
+
+  <footer class="bar" data-live>
+    <button class="profile" id="profile" aria-label="Profile and settings" title="Profile and settings"></button>
+    <div class="cell">
+      <span class="bar-art" id="bar-art"></span>
+      <span class="titles">
+        <span class="t1" id="bar-title"></span>
+        <span class="t2" id="bar-artist"></span>
+      </span>
+      <button class="sq heart" id="bar-heart" aria-label="Like" title="Like"></button>
+    </div>
+    <div class="cell center">
+      <div class="controls">
+        <button class="sq toggle" id="shuffle" aria-label="Shuffle" title="Shuffle" aria-pressed="false" data-icon="shuffle" data-size="16"></button>
+        <button class="sq" id="prev" aria-label="Previous" title="Previous" data-icon="back" data-size="18"></button>
+        <button class="play" id="play" aria-label="Play" title="Play"></button>
+        <button class="sq" id="next" aria-label="Next" title="Next" data-icon="fwd" data-size="18"></button>
+        <button class="sq toggle" id="repeat" aria-label="Repeat" title="Repeat" aria-pressed="false" data-icon="repeat" data-size="16"></button>
+      </div>
+      <span class="time left" id="time-now">0:00</span>
+      <div class="progress" id="progress" role="slider" aria-label="Position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">
+        <div class="track"><div class="fill" id="progress-fill"></div></div>
+      </div>
+      <span class="time" id="time-total">0:00</span>
+    </div>
+    <div class="cell end">
+      <button class="sq toggle" id="eq-btn" aria-label="Equalizer" title="Equalizer" aria-pressed="false" data-icon="sliders-vertical" data-size="16"></button>
+      <button class="sq toggle" id="lyrics-btn" aria-label="Lyrics" title="Lyrics" aria-pressed="false" data-icon="mic-vocal" data-size="16"></button>
+      <button class="sq toggle" id="queue" aria-label="Up next" title="Up next" aria-pressed="false" data-icon="list-music" data-size="16"></button>
+      <button class="sq" id="mute" aria-label="Volume" title="Volume" data-icon="speaker-high" data-size="16"></button>
+      <input class="volume" id="volume" type="range" min="0" max="100" step="1" value="80" aria-label="Volume">
+      <button class="sq" id="fullscreen" aria-label="Full screen player" title="Full screen player" data-icon="maximize-2" data-size="16"></button>
+    </div>
+  </footer>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="icons.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
