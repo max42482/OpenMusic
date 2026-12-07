@@ -1,11 +1,10 @@
-# Builds the Windows installer and puts it on the Releases page when a version tag is pushed:
-#   git tag v0.1.0 && git push origin v0.1.0
+# Builds the Windows installer and puts it on the Releases page.
+# Start it from the Actions tab: Release, then Run workflow. The version comes from
+# src-tauri/tauri.conf.json, so raise it there before making a new release.
 name: Release
 
 on:
-  push:
-    tags:
-      - 'v*'
+  workflow_dispatch:
 
 jobs:
   windows:
@@ -25,7 +24,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          tagName: ${{ github.ref_name }}
-          releaseName: 'OpenMusic ${{ github.ref_name }}'
+          tagName: v__VERSION__
+          releaseName: 'OpenMusic v__VERSION__'
           releaseBody: 'Download the setup file below (the .exe), run it, and OpenMusic is installed. See the README for connecting Spotify.'
           releaseDraft: false

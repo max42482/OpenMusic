@@ -12,7 +12,7 @@ A music player for Windows that plays your own music files and your Spotify song
 
 ## Download
 
-Get the setup file from the [Releases page](https://github.com/max42482/openmusic/releases/latest), run it, and OpenMusic is installed. Windows 10 and 11 already have everything it needs.
+Get the setup file from the [Releases page](https://github.com/max42482/OpenMusic/releases/latest), run it, and OpenMusic is installed. Windows 10 and 11 already have everything it needs.
 
 ## Features
 
@@ -56,7 +56,7 @@ cargo install tauri-cli --version "^2" --locked
 cargo tauri build
 ```
 
-Run `cargo tauri build` from the project folder. The installer lands in `src-tauri/target/release/bundle`. Pushing a tag like `v0.1.0` builds it on GitHub and puts it on the Releases page.
+Run `cargo tauri build` from the project folder. The installer lands in `src-tauri/target/release/bundle`. To publish a new version, raise `version` in `src-tauri/tauri.conf.json`, then on GitHub open Actions, pick Release and click Run workflow. It builds the installer and puts it on the Releases page.
 
 Tests: `cargo test` in `src-tauri`.
 
