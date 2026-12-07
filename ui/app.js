@@ -215,9 +215,18 @@ function setCollection(collection) {
 
 let menuEl = null;
 
+/* Plays an element's exit animation, then removes it. It stops taking clicks at once. */
+function leave(el, ms = 200) {
+  if (!el || el.classList.contains('leaving')) return;
+  el.removeAttribute('id');
+  el.classList.add('leaving');
+  el.inert = true;
+  setTimeout(() => el.remove(), root.classList.contains('no-motion') ? 0 : ms);
+}
+
 function closeMenu() {
   if (menuEl) {
-    menuEl.remove();
+    leave(menuEl, 150);
     menuEl = null;
   }
 }
@@ -269,7 +278,7 @@ function dialog({ title, text, value, confirm = 'Save', input = false }) {
   return new Promise((resolve) => {
     const field = input ? h('input', { value: value || '', 'aria-label': title, maxlength: '80', spellcheck: 'false' }) : null;
     const done = (result) => {
-      back.remove();
+      leave(back);
       resolve(result);
     };
     const back = h(
@@ -445,7 +454,7 @@ function spotifyDialog() {
     const id = h('input', { 'aria-label': 'Client ID', placeholder: 'Client ID', maxlength: '64', spellcheck: 'false' });
     const redirect = h('input', { value: REDIRECT, readonly: true, 'aria-label': 'Redirect URI', onfocus: (e) => e.target.select() });
     const done = (result) => {
-      back.remove();
+      leave(back);
       resolve(result);
     };
     const back = h(
@@ -508,7 +517,7 @@ function pasteDialog() {
     const name = h('input', { value: 'Spotify playlist', 'aria-label': 'Playlist name', maxlength: '80', spellcheck: 'false' });
     const links = h('textarea', { 'aria-label': 'Spotify song links', placeholder: 'https://open.spotify.com/track/…', spellcheck: 'false' });
     const done = (result) => {
-      back.remove();
+      leave(back);
       resolve(result);
     };
     const back = h(
@@ -830,7 +839,7 @@ function queueRow(key, i, playing) {
   const row = h(
     'div',
     {
-      class: `qrow${playing ? ' playing' : ''}`,
+      class: `qrow${playing ? ' playing' : ''}${key === movedKey ? ' moved' : ''}`,
       draggable: playing ? null : 'true',
       vars: { '--i': String(Math.min(i - S.index, 20)) },
       ondragstart: (ev) => {
@@ -883,11 +892,14 @@ function queueRow(key, i, playing) {
   return row;
 }
 
+let movedKey = null;
 function moveInQueue(from, to) {
   if (from <= S.index || to <= S.index) to = Math.max(to, S.index + 1);
   if (from === to || from + 1 === to) return renderQueue();
   const [key] = S.queue.splice(from, 1);
   S.queue.splice(to > from ? to - 1 : to, 0, key);
+  movedKey = key;
+  setTimeout(() => { movedKey = null; }, 50);
   renderQueue();
 }
 
@@ -977,6 +989,8 @@ function render() {
   updateBar();
 }
 
+/* Playlists already shown in the sidebar; only new ones pop in. */
+let knownTiles = null;
 function renderRail() {
   const v = S.view;
   $('nav-home').classList.toggle('active', v.name === 'home');
@@ -989,7 +1003,7 @@ function renderRail() {
       h(
         'button',
         {
-          class: `tile${v.name === 'list' && v.id === p.id ? ' active' : ''}`,
+          class: `tile${v.name === 'list' && v.id === p.id ? ' active' : ''}${knownTiles && !knownTiles.has(p.id) ? ' new' : ''}`,
           'aria-label': p.name,
           title: p.name,
           onclick: () => go({ name: 'list', id: p.id }),
@@ -999,6 +1013,7 @@ function renderRail() {
       ),
     ),
   );
+  knownTiles = new Set(S.collection.playlists.map((p) => p.id));
 }
 
 let shownViewKey = '';
@@ -1088,6 +1103,7 @@ function missingRow(song, number, spotifyIds) {
   );
 }
 
+let shownHeroKey = null;
 function viewHome() {
   const recentIds = S.collection.recent.filter((id) => S.byId.has(id));
   const spot = nowTrack();
@@ -1095,11 +1111,14 @@ function viewHome() {
   const hasMusic = S.library.tracks.length > 0;
 
   let text;
+  const heroKey = featured ? featured.id : '';
+  const heroChanged = heroKey !== shownHeroKey;
+  shownHeroKey = heroKey;
   if (featured) {
     const playingNow = featured === spot || S.currentId === featured.id;
     text = h(
       'div',
-      { class: 'hero-text' },
+      { class: `hero-text${heroChanged ? ' swap' : ''}` },
       h('span', { class: 'label' }, playingNow ? 'NOW PLAYING' : 'LAST PLAYED'),
       h('h1', {}, featured.title),
       h('span', { class: 'sub' }, featured.artist),
@@ -1318,6 +1337,7 @@ function viewLibrary() {
     value: S.search,
     oninput: (e) => {
       S.search = e.target.value;
+      rows.classList.add('filtering');
       fill();
     },
   });
@@ -1347,6 +1367,7 @@ function updateBar() {
   $('profile').textContent = S.initial;
   const artId = track ? track.id + (track.cover || track.image || '') : null;
   if (artId !== barArtId) {
+    if (barArtId !== null) restart(document.querySelector('.bar .titles'), 'swap-text');
     barArtId = artId;
     $('bar-art').replaceChildren(track ? art(track, '') : '');
   }
@@ -1851,7 +1872,9 @@ async function setTheme(theme) {
   if (theme === S.settings.theme) return;
   await call('set_theme', { theme });
   S.settings.theme = theme;
+  root.classList.add('theme-fade');
   root.dataset.theme = theme;
+  setTimeout(() => root.classList.remove('theme-fade'), 450);
 }
 
 const SWATCHES = ['auto', '#ff375f', '#ff9f0a', '#ffd60a', '#30d158', '#64d2ff', '#0a84ff', '#bf5af2', '#f5f5f7'];
@@ -1926,10 +1949,10 @@ function customize() {
 
   const back = h(
     'div',
-    { class: 'modal-back', onpointerdown: (e) => { if (e.target === back) back.remove(); } },
+    { class: 'modal-back', onpointerdown: (e) => { if (e.target === back) leave(back); } },
     h(
       'div',
-      { class: 'modal wide', role: 'dialog', 'aria-label': 'Customize', onkeydown: (e) => { if (e.key === 'Escape') back.remove(); } },
+      { class: 'modal wide', role: 'dialog', 'aria-label': 'Customize', onkeydown: (e) => { if (e.key === 'Escape') leave(back); } },
       h('h3', {}, 'Customize'),
       row('Color', swatches),
       row('Theme', seg([['dark', 'Dark'], ['light', 'Light']], S.settings.theme, setTheme)),
@@ -1938,7 +1961,7 @@ function customize() {
       row('Full screen visuals', seg([['hills', 'Glow'], ['bars', 'Bars'], ['rings', 'Rings']], l.style, (v) => setLook({ style: v }))),
       row('Animations', toggle('motion')),
       row('Compact bar', toggle('compact')),
-      h('div', { class: 'actions' }, h('button', { type: 'button', class: 'btn solid', onclick: () => back.remove() }, 'Done')),
+      h('div', { class: 'actions' }, h('button', { type: 'button', class: 'btn solid', onclick: () => leave(back) }, 'Done')),
     ),
   );
   document.body.append(back);
@@ -1951,6 +1974,7 @@ const lyricCache = new Map();
 const LY = { key: '', state: 'idle', data: null, error: '', scroll: 0, index: -1 };
 
 function toggleLyrics() {
+  shownArtId = null;
   setLook({ lyrics: !look().lyrics });
   render();
   if (S.stage) renderStage();
@@ -2126,7 +2150,7 @@ function openStage() {
 
 function closeStage() {
   S.stage = false;
-  $('stage')?.remove();
+  leave($('stage'), 350);
   appWindow.setFullscreen(false);
 }
 
@@ -2362,7 +2386,8 @@ function spotifyRow(f, number, ids) {
   );
 }
 
-function fillSpotifyResults(box) {
+function fillSpotifyResults(box, fresh = false) {
+  box.classList.toggle('fresh', fresh);
   if (!S.spotify || !spotSearch.text) {
     box.replaceChildren();
     return;
@@ -2402,7 +2427,7 @@ function searchSpotify(text, box) {
       if (seq !== spotSeq) return;
       spotSearch.error = String(error);
     }
-    if (box.isConnected) fillSpotifyResults(box);
+    if (box.isConnected) fillSpotifyResults(box, true);
   }, 350);
 }
 
@@ -2434,7 +2459,7 @@ function editSong(track) {
   const title = h('input', { value: track.title, 'aria-label': 'Title', placeholder: 'Title', maxlength: '200', spellcheck: 'false' });
   const artist = h('input', { value: track.artist, 'aria-label': 'Artist', placeholder: 'Artist', maxlength: '200', spellcheck: 'false' });
   const picture = h('button', { type: 'button', class: 'edit-art', title: 'Change picture', 'aria-label': 'Change picture' }, art(track, ''), h('span', { class: 'edit-art-hint', icon: 'image', size: 22 }));
-  const close = () => back.remove();
+  const close = () => leave(back);
   picture.onclick = async () => {
     const library = await call('set_song_cover', { id: track.id });
     if (!library) return;
@@ -2704,7 +2729,7 @@ function equalizer() {
   };
   const panel = h(
     'div',
-    { class: `modal eq-panel${fx.on ? '' : ' off'}${S.source === 'spotify' ? ' locked' : ''}`, role: 'dialog', 'aria-label': 'Equalizer', onkeydown: (e) => { if (e.key === 'Escape') back.remove(); } },
+    { class: `modal eq-panel${fx.on ? '' : ' off'}${S.source === 'spotify' ? ' locked' : ''}`, role: 'dialog', 'aria-label': 'Equalizer', onkeydown: (e) => { if (e.key === 'Escape') leave(back); } },
     h('div', { class: 'eq-head' }, h('h3', {}, 'Equalizer'), onSwitch),
     h('p', { class: 'note warn spotify-note' }, 'Spotify songs can\'t use the equalizer, because they play inside the Spotify app. It works on songs from your own files.'),
     h('div', { class: 'eq-controls' },
@@ -2713,9 +2738,9 @@ function equalizer() {
     h('div', { class: 'opt' }, h('span', { class: 'opt-label' }, 'Speed'), h('div', { class: 'fx-row' }, speed, speedLabel)),
     h('div', { class: 'opt' }, h('span', { class: 'opt-label' }, 'Reverb'), h('div', { class: 'fx-row' }, reverb, reverbLabel)),
     ),
-    h('div', { class: 'actions' }, h('button', { type: 'button', class: 'btn solid', onclick: () => back.remove() }, 'Done')),
+    h('div', { class: 'actions' }, h('button', { type: 'button', class: 'btn solid', onclick: () => leave(back) }, 'Done')),
   );
-  const back = h('div', { class: 'modal-back', onpointerdown: (e) => { if (e.target === back) back.remove(); } }, panel);
+  const back = h('div', { class: 'modal-back', onpointerdown: (e) => { if (e.target === back) leave(back); } }, panel);
   document.body.append(back);
   drawCurve();
   panel.querySelector('.solid').focus();
@@ -2801,7 +2826,7 @@ function wire() {
   document.addEventListener('keydown', (e) => {
     const typing = e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement;
     if (e.key === 'Escape') {
-      if (S.stage && !menuEl && !document.querySelector('.modal-back')) closeStage();
+      if (S.stage && !menuEl && !document.querySelector('.modal-back:not(.leaving)')) closeStage();
       closeMenu();
     }
     if (typing) return;
@@ -2816,6 +2841,7 @@ async function syncMaximize() {
   const max = await appWindow.isMaximized();
   const btn = $('win-max');
   setIcon(btn, max ? 'restore' : 'square', 22);
+  restart(btn, 'icon-swap');
   btn.setAttribute('aria-label', max ? 'Restore' : 'Maximize');
   btn.title = max ? 'Restore' : 'Maximize';
 }

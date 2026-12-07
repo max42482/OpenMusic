@@ -303,6 +303,58 @@ html { transition: background-color 0.3s ease; }
 @keyframes heart-pop { 0% { transform: scale(1); } 35% { transform: scale(1.45); } 65% { transform: scale(0.9); } 100% { transform: scale(1); } }
 @keyframes drift { from { transform: translate(-3%, -2%) rotate(-3deg); } to { transform: scale(1.08) translate(3%, 2%) rotate(3deg); } }
 
+/* Exits */
+.menu.leaving { animation: pop-out 0.15s ease both; }
+.modal-back.leaving { animation: fade-out 0.2s ease both; }
+.modal-back.leaving .modal { animation: pop-out 0.2s ease both; }
+.stage.leaving { animation: stage-out 0.35s ease both; }
+@keyframes fade-out { to { opacity: 0; } }
+@keyframes pop-out { to { opacity: 0; transform: scale(0.95) translateY(-4px); } }
+@keyframes stage-out { to { opacity: 0; transform: scale(1.03); } }
+
+/* Text and pictures that change with the song */
+.bar .titles.swap-text { animation: text-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.hero-text.swap > * { animation: rise 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.hero-text.swap > :nth-child(2) { animation-delay: 0.05s; }
+.hero-text.swap > :nth-child(3) { animation-delay: 0.1s; }
+.hero-text.swap > :nth-child(4) { animation-delay: 0.15s; }
+.swap .backdrop img, .hero:has(.hero-text.swap) .backdrop img { animation: backdrop-in 1s ease both, drift 40s ease-in-out 1s infinite alternate; }
+@keyframes text-in { from { opacity: 0; transform: translateY(8px); filter: blur(4px); } }
+@keyframes backdrop-in { from { opacity: 0; } }
+
+/* Lists */
+.row { transition: background-color 0.15s ease; }
+.rows.filtering .row { animation: fade 0.25s ease both; }
+.spot-results.fresh .row { animation: rise 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: calc(var(--i, 0) * 30ms); }
+.spot-results.fresh .sub-head { animation: fade 0.3s ease both; }
+.empty, .ly-msg { animation: fade 0.35s ease both; }
+.tile.new { animation: tile-in 0.5s cubic-bezier(0.3, 1.5, 0.5, 1) both; }
+.qrow.moved { animation: moved 0.7s ease; }
+@keyframes tile-in { from { opacity: 0; transform: scale(0.5); } }
+@keyframes moved { 0% { background: color-mix(in srgb, var(--song, var(--accent)) 35%, transparent); } 100% { background: transparent; } }
+
+/* Buttons that switch */
+.toggle[aria-pressed="true"] svg { animation: toggle-on 0.35s cubic-bezier(0.3, 1.6, 0.5, 1); }
+.icon-swap svg { animation: toggle-on 0.3s cubic-bezier(0.3, 1.6, 0.5, 1); }
+.toggle svg, .sq svg { transition: transform 0.2s cubic-bezier(0.3, 1.6, 0.5, 1); }
+.sq:hover svg { transform: scale(1.1); }
+.heart:not(.on):active svg { transform: scale(0.8); }
+@keyframes toggle-on { 0% { transform: scale(0.7) rotate(-12deg); } 60% { transform: scale(1.18); } 100% { transform: scale(1); } }
+
+/* Theme switch fades every color */
+.theme-fade *, .theme-fade *::before, .theme-fade *::after { transition: background-color 0.4s ease, color 0.4s ease, border-color 0.4s ease, fill 0.4s ease !important; }
+
+/* Smaller touches */
+.view { scroll-behavior: smooth; }
+.progress .fill { transition: width 0.12s linear; }
+.volume { transition: background-size 0.15s ease; }
+.btn, .chip, .seg button { transition: background-color 0.2s ease, color 0.2s ease, transform 0.12s ease, box-shadow 0.2s ease; }
+.btn:hover { filter: brightness(1.08); }
+input:focus { transition: box-shadow 0.2s ease; }
+.modal input:focus { box-shadow: 0 0 0 2px var(--song, var(--accent)); outline: none; }
+.titles .t1, .titles .t2 { transition: color 0.2s ease; }
+.row:hover .t1 { color: var(--text); }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .aura { display: none; }
